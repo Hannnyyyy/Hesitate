@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>設備掃描借還系統</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 15px; background: #f8f9fa; margin: 0; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; max-width: 450px; margin: 0 auto 10px auto; background: #fff; padding: 8px 12px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); font-size: 14px; }
+    .logout-btn { background: #6c757d; color: #fff; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+    h2 { margin: 8px 0 12px 0; font-size: 22px; }
+    #camera-select { margin-bottom: 12px; padding: 8px; font-size: 15px; border-radius: 5px; width: 100%; max-width: 450px; background: #fff; }
+    .mode-container { display: flex; gap: 10px; max-width: 450px; margin: 0 auto 12px auto; }
+    .mode-btn { flex: 1; padding: 10px; font-size: 16px; font-weight: bold; border: 2px solid #ccc; background: #e9ecef; color: #495057; border-radius: 8px; cursor: pointer; }
+    .mode-btn.active-borrow { background: #28a745; color: #fff; border-color: #1e7e34; }
+    .mode-btn.active-return { background: #17a2b8; color: #fff; border-color: #117a8b; }
+    .nav-row { max-width: 450px; margin: 0 auto 14px auto; }
+    .btn-primary { width: 100%; padding: 10px; font-size: 15px; background: #007bff; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    #reader { width: 100%; max-width: 450px; margin: 0 auto; background: #000; border-radius: 8px; overflow: hidden; min-height: 250px; }
+    #result { max-width: 450px; margin: 16px auto 0 auto; padding: 14px; font-size: 17px; font-weight: bold; color: #333; background: #fff; border: 2px solid #dee2e6; border-radius: 8px; white-space: pre-wrap; line-height: 1.5; min-height: 54px; box-sizing: border-box; }
+    #result.ok { background: #d4edda; border-color: #28a745; color: #155724; }
+    #result.err { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+    #result.loading { background: #cce5ff; border-color: #007bff; color: #004085; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <span id="user-info">載入中...</span>
+    <button class="logout-btn" onclick="logout()">登出</button>
+  </div>
+
+  <h2>📷 設備掃描借還系統</h2>
+  <select id="camera-select"></select>
+
+  <div class="mode-container">
+    <button id="btn-borrow" class="mode-btn active-borrow" onclick="setMode('borrow')">🟢 借用模式</button>
+    <button id="btn-return" class="mode-btn" onclick="setMode('return')">🔵 歸還模式</button>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn-primary" onclick="location.href='list.html'">📊 借還紀錄查詢</button>
+  </div>
+
+  <div id="reader"></div>
+  <div id="result">相機啟動中，請稍候...</div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyFINwMCr9N1JVmWHsX2NtEH7vp6aFkS3iMmduCD7wNhD3_QtOlCALPzhxWLLZQBsps/exec";
+
+    const rawUser = sessionStorage.getItem("currentUser");
+    if (!rawUser) {
+      window.location.href = "index.html";
+    }
+    const currentUser = JSON.parse(rawUser || "{}");
+    document.getElementById("user-info").innerText = "👤 " + (currentUser.name || "") + " (" + (currentUser.role || "") + ")";
+
+    function logout(msg) {
+      sessionStorage.removeItem("currentUser");
+      if (msg) alert(msg);
+      window.location.href = "index.html";
+    }
+
+    // 靜置 2 分鐘自動清除狀態並退回首頁
+    let idleTimer;
+    function resetIdle() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(function() {
+        logout("已閒置 2 分鐘，系統自動登出！");
+      }, 120000);
+    }
+    ["click", "touchstart", "mousemove", "keydown"].forEach(function(ev) {
+      document.addEventListener(ev, resetIdle, { passive: true });
+    });
+    resetIdle();
+
+    let isProcessing = false;
+    let currentMode = "borrow";
+    const html5QrCode = new Html5Qrcode("reader");
+    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+    const cameraSelect = document.getElementById("camera-select");
+
+    function setMode(mode) {
+      currentMode = mode;
+      resetIdle();
+      document.getElementById("btn-borrow").className = mode === "borrow" ? "mode-btn active-borrow" : "mode-btn";
+      document.getElementById("btn-return").className = mode === "return" ? "mode-btn active-return" : "mode-btn";
+    }
+
+    function setResult(cls, text) {
+      const box = document.getElementById("result");
+      box.className = cls || "";
+      box.innerText = text;
+    }
+
+    function onScanSuccess(decodedText) {
+      if (isProcessing) return;
+      isProcessing = true;
+      resetIdle();
+
+      if (navigator.vibrate) navigator.vibrate(120);
+
+      let code = decodedText;
+      if (code.indexOf("text=") !== -1) {
+        code = code.split("text=")[1].split("&")[0];
+      }
+      const equipmentId = code.trim();
+      const modeLabel = currentMode === "borrow" ? "借用" : "歸還";
+
+      setResult("loading", "讀取到編號：" + equipmentId + "\n正在執行【" + modeLabel + "】...");
+
+      const query = new URLSearchParams({
+        id: equipmentId,
+        action: currentMode,
+        username: currentUser.username || "",
+        userName: currentUser.name || ""
+      });
+
+      fetch(API_URL + "?" + query.toString())
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          setResult(data.success ? "ok" : "err", data.message);
+          setTimeout(function() {
+            isProcessing = false;
+            setResult("", "請選擇模式並對準下一個 QR Code...");
+          }, 3500);
+        })
+        .catch(function() {
+          setResult("err", "系統連線錯誤！");
+          setTimeout(function() { isProcessing = false; }, 3500);
+        });
+    }
+
+    function startCamera(camId) {
+      html5QrCode.start(camId, config, onScanSuccess)
+        .then(function() { setResult("", "請選擇模式並對準 QR Code..."); })
+        .catch(function() { setResult("err", "相機啟動失敗，請檢查權限或重新整理。"); });
+    }
+
+    Html5Qrcode.getCameras().then(function(devices) {
+      if (devices && devices.length) {
+        cameraSelect.innerHTML = "";
+        devices.forEach(function(dev, idx) {
+          const opt = document.createElement("option");
+          opt.value = dev.id;
+          opt.text = dev.label || ("相機 " + (idx + 1));
+          cameraSelect.appendChild(opt);
+        });
+
+        const back = devices.find(function(d) { return /back|rear|environment|後/i.test(d.label || ""); });
+        const startId = back ? back.id : devices[0].id;
+        cameraSelect.value = startId;
+        startCamera(startId);
+
+        cameraSelect.addEventListener("change", function() {
+          html5QrCode.stop().then(function() { startCamera(cameraSelect.value); });
+        });
+      } else {
+        setResult("err", "找不到可用的相機裝置。");
+      }
+    }).catch(function() {
+      setResult("err", "無法取得相機清單，請確認使用 HTTPS 並允許相機權限。");
+    });
+  </script>
+</body>
+</html>
