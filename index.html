@@ -1,293 +1,70 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>設備掃描借還系統</title>
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-    <style>
-        body { font-family: sans-serif; text-align: center; padding: 15px; background-color: #f8f9fa; margin: 0; }
-        h2 { margin: 10px 0 15px 0; font-size: 22px; }
-        
-        #camera-select { margin-bottom: 12px; padding: 8px; font-size: 15px; border-radius: 5px; width: 100%; max-width: 450px; }
-        
-        /* 模式選擇按鈕區塊 */
-        .mode-container {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 12px;
-            max-width: 450px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        .mode-btn {
-            flex: 1;
-            padding: 10px;
-            font-size: 16px;
-            font-weight: bold;
-            border: 2px solid #ccc;
-            background: #e9ecef;
-            color: #495057;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .mode-btn.active-borrow {
-            background-color: #28a745;
-            color: white;
-            border-color: #1e7e34;
-            box-shadow: 0 2px 6px rgba(40, 167, 69, 0.4);
-        }
-        .mode-btn.active-return {
-            background-color: #17a2b8;
-            color: white;
-            border-color: #117a8b;
-            box-shadow: 0 2px 6px rgba(23, 162, 184, 0.4);
-        }
-
-        .btn-primary {
-            width: 100%;
-            max-width: 450px;
-            padding: 10px;
-            font-size: 16px;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-
-        #reader { width: 100%; max-width: 450px; margin: 0 auto; background: black; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow: hidden; min-height: 250px; }
-        #result { margin-top: 20px; font-size: 18px; font-weight: bold; color: #333; white-space: pre-wrap; line-height: 1.5; min-height: 60px; }
-
-        /* 彈出分頁 (Modal) 樣式 */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-        .modal-content {
-            background: white;
-            width: 90%;
-            max-width: 420px;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-            overflow: hidden;
-            text-align: left;
-        }
-        .modal-header {
-            background: #007bff;
-            color: white;
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 18px;
-            font-weight: bold;
-        }
-        .close-btn {
-            background: none;
-            border: none;
-            color: white;
-            font-size: 22px;
-            cursor: pointer;
-        }
-        .modal-body {
-            padding: 20px;
-            max-height: 60vh;
-            overflow-y: auto;
-        }
-        .borrowed-item {
-            padding: 10px 12px;
-            margin-bottom: 8px;
-            background: #f1f3f5;
-            border-radius: 6px;
-            border-left: 4px solid #ffc107;
-            font-size: 15px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>設備借還系統 - 登入</title>
+  <style>
+    body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); width: 90%; max-width: 360px; text-align: center; }
+    h2 { margin: 0 0 18px 0; color: #222; }
+    input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+    button { width: 100%; padding: 12px; background: #007bff; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    button:disabled { background: #9ec5fe; }
+    #msg { margin-top: 14px; font-weight: bold; color: #dc3545; min-height: 24px; white-space: pre-wrap; }
+  </style>
 </head>
 <body>
-    <h2>📷 設備掃描借還系統</h2>
-    
-    <select id="camera-select"></select>
-    
-    <!-- 模式切換按鈕 -->
-    <div class="mode-container">
-        <button id="btn-mode-borrow" class="mode-btn active-borrow" onclick="setMode('borrow')">🟢 模式：借出</button>
-        <button id="btn-mode-return" class="mode-btn" onclick="setMode('return')">🔵 模式：歸還</button>
-    </div>
+  <div class="card">
+    <h2>🔐 設備借還系統登入</h2>
+    <input type="text" id="username" placeholder="輸入帳號" autocomplete="off">
+    <input type="password" id="password" placeholder="輸入密碼">
+    <button id="loginBtn" onclick="doLogin()">登入</button>
+    <div id="msg"></div>
+  </div>
 
-    <!-- 查看已借出清單按鈕 -->
-    <div>
-        <button class="btn-primary" onclick="openBorrowedModal()">📋 查看目前已借出清單</button>
-    </div>
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyFINwMCr9N1JVmWHsX2NtEH7vp6aFkS3iMmduCD7wNhD3_QtOlCALPzhxWLLZQBsps/exec";
 
-    <div id="reader"></div>
-    <div id="result">相機啟動中，請稍候...</div>
+    // 重新打開首頁網址時，自動清除登入狀態
+    sessionStorage.removeItem("currentUser");
+    localStorage.removeItem("currentUser");
 
-    <!-- 彈出已借出清單視窗 -->
-    <div id="borrowedModal" class="modal-overlay" onclick="outsideClose(event)">
-        <div class="modal-content">
-            <div class="modal-header">
-                <span>📋 目前已借出清單</span>
-                <button class="close-btn" onclick="closeBorrowedModal()">&times;</button>
-            </div>
-            <div class="modal-body" id="borrowed-list-container">
-                資料同步中...
-            </div>
-        </div>
-    </div>
+    function doLogin() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const msg = document.getElementById("msg");
+      const btn = document.getElementById("loginBtn");
 
-    <script>
-        // ★★★ 請替換成您的 GAS 網頁應用程式網址 ★★★
-        const API_URL = "https://script.google.com/macros/s/AKfycbyFINwMCr9N1JVmWHsX2NtEH7vp6aFkS3iMmduCD7wNhD3_QtOlCALPzhxWLLZQBsps/exec"; 
+      if (!username || !password) {
+        msg.style.color = "#dc3545";
+        msg.innerText = "請輸入帳號與密碼";
+        return;
+      }
 
-        let isProcessing = false; 
-        let currentMode = "borrow"; // 預設為借出模式
-        const html5QrCode = new Html5Qrcode("reader");
-        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-        const cameraSelect = document.getElementById('camera-select');
+      btn.disabled = true;
+      msg.style.color = "#0056b3";
+      msg.innerText = "驗證中...";
 
-        // 切換模式函式
-        function setMode(mode) {
-            currentMode = mode;
-            const borrowBtn = document.getElementById('btn-mode-borrow');
-            const returnBtn = document.getElementById('btn-mode-return');
-            
-            if (mode === 'borrow') {
-                borrowBtn.className = "mode-btn active-borrow";
-                returnBtn.className = "mode-btn";
-            } else {
-                returnBtn.className = "mode-btn active-return";
-                borrowBtn.className = "mode-btn";
-            }
-        }
-
-        function onScanSuccess(decodedText) {
-            if (isProcessing) return; 
-            isProcessing = true;
-            
-            if (decodedText.includes("text=")) {
-                decodedText = decodedText.split("text=")[1].split("&")[0];
-            }
-            
-            const equipmentId = decodedText.trim();
-            const resultDiv = document.getElementById('result');
-            const modeText = currentMode === 'borrow' ? '借出' : '歸還';
-            
-            resultDiv.style.color = "#0056b3";
-            resultDiv.innerText = `讀取到編號：${equipmentId}\n正在執行【${modeText}】處理中...`;
-            
-            fetch(`${API_URL}?id=${encodeURIComponent(equipmentId)}&action=${currentMode}`)
-                .then(response => response.text())
-                .then(text => {
-                    resultDiv.style.color = text.includes("成功") ? "green" : "red";
-                    resultDiv.innerText = text;
-                    setTimeout(() => { 
-                        isProcessing = false; 
-                        resultDiv.style.color = "#333";
-                        resultDiv.innerText = "請選擇模式並對準下一個 QR Code 進行掃描...";
-                    }, 3500); 
-                })
-                .catch(error => {
-                    resultDiv.style.color = "red";
-                    resultDiv.innerText = "系統連線錯誤！";
-                    setTimeout(() => { isProcessing = false; }, 3500);
-                });
-        }
-
-        // 啟動相機
-        function startCamera(cameraId) {
-            html5QrCode.start(cameraId, config, onScanSuccess)
-                .then(() => { 
-                    document.getElementById('result').innerText = "請選擇模式並對準 QR Code 進行掃描..."; 
-                })
-                .catch(err => { 
-                    console.error("相機啟動失敗:", err);
-                    document.getElementById('result').innerText = "相機啟動失敗，請檢查權限或重新整理網頁。";
-                });
-        }
-
-        // 初始化取得相機清單
-        Html5Qrcode.getCameras().then(devices => {
-            if (devices && devices.length) {
-                cameraSelect.innerHTML = ""; // 清空選項
-                devices.forEach((device, index) => {
-                    const option = document.createElement('option');
-                    option.value = device.id;
-                    option.text = device.label || `相機 ${index + 1}`;
-                    cameraSelect.appendChild(option);
-                });
-
-                // 預設啟動第一顆相機
-                startCamera(cameraSelect.value);
-
-                // 監聽相機切換事件
-                cameraSelect.addEventListener('change', () => {
-                    html5QrCode.stop().then(() => {
-                        startCamera(cameraSelect.value);
-                    }).catch(err => {
-                        console.error("停止鏡頭失敗", err);
-                    });
-                });
-            } else {
-                document.getElementById('result').innerText = "找不到可用的相機裝置。";
-            }
-        }).catch(err => {
-            console.error("取得相機清單失敗:", err);
-            document.getElementById('result').innerText = "無法取得相機清單，請確認瀏覽器相機權限或使用 HTTPS 網址。";
+      const params = new URLSearchParams({ action: "login", username: username, password: password });
+      fetch(API_URL + "?" + params.toString())
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          btn.disabled = false;
+          if (data.success) {
+            sessionStorage.setItem("currentUser", JSON.stringify(data.user));
+            window.location.href = "scan.html";
+          } else {
+            msg.style.color = "#dc3545";
+            msg.innerText = data.message;
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+          msg.style.color = "#dc3545";
+          msg.innerText = "連線錯誤，請檢查網路或 GAS 部署";
         });
-
-        // 開啟已借出清單視窗
-        function openBorrowedModal() {
-            const modal = document.getElementById('borrowedModal');
-            const container = document.getElementById('borrowed-list-container');
-            
-            modal.style.display = "flex";
-            container.innerHTML = "<div style='text-align: center; color: #666;'>⏳ 正在向 Google 試算表查詢...</div>";
-            
-            fetch(API_URL + "?action=borrowed")
-                .then(response => response.json())
-                .then(data => {
-                    if (data.length === 0) {
-                        container.innerHTML = "<p style='text-align: center; color: #666;'>目前沒有任何借出中的設備 🎉</p>";
-                        return;
-                    }
-                    
-                    let html = "";
-                    data.forEach(item => {
-                        html += `
-                            <div class="borrowed-item">
-                                <b>編號：${item.id}</b><br>
-                                設備：${item.brand || ''} ${item.name}
-                            </div>
-                        `;
-                    });
-                    container.innerHTML = html;
-                })
-                .catch(err => {
-                    container.innerHTML = "<p style='color: red; text-align: center;'>⚠️ 讀取清單失敗，請檢查網路或 GAS 部署！</p>";
-                    console.error(err);
-                });
-        }
-
-        function closeBorrowedModal() {
-            document.getElementById('borrowedModal').style.display = "none";
-        }
-
-        function outsideClose(event) {
-            if (event.target.id === 'borrowedModal') {
-                closeBorrowedModal();
-            }
-        }
-    </script>
+    }
+  </script>
 </body>
 </html>
